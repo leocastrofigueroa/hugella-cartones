@@ -1,5 +1,15 @@
 export type Cycle = { fecha_inicio: string; fecha_vencimiento: string };
 
+export type OpeningBalance = {
+  id: string;
+  fecha_inicio: string;
+  fecha_vencimiento: string;
+  saldo_inicial: string;
+  motivo: string;
+  actor_id: string;
+  fecha_registro: string;
+};
+
 export type LateIncorporation = {
   id: string;
   fecha_inicio: string;
@@ -20,7 +30,7 @@ export type Assignment = { honorario_retiro_id: string; ciclo_id: string | null;
 export type Honorario = { id: string; fecha: string; persona: string; importe: string; estado: "VALIDO" | "ANULADO" };
 export type History = { key: string; tipo: string; entidad: string; anterior: string; nuevo: string; actor: string; fecha: string; motivo: string };
 export type Audit = { declarations: Declaration[]; assignments: Assignment[]; history: History[] };
-export type PreparationData = Audit & { cycles: Cycle[]; coverage: Coverage[] | null; coverageError: string | null; honorarios: Honorario[]; lateIncorporations: LateIncorporation[] };
+export type PreparationData = Audit & { cycles: Cycle[]; coverage: Coverage[] | null; coverageError: string | null; honorarios: Honorario[]; lateIncorporations: LateIncorporation[]; openingBalances: OpeningBalance[] };
 export type ActionResult = { ok: true } | { ok: false; message: string; uncertain?: boolean; reload?: boolean };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function text(value: unknown): string {
@@ -122,6 +132,15 @@ export function buildCommand(form: FormData): { name: string; args: Record<strin
     args: {
       p_ciclo_id: key("ciclo_id"),
       p_periodo_id: key("periodo_id"),
+      p_motivo: note("motivo"),
+    },
+  };
+  if (kind === "saldo_apertura") return {
+    name: "registrar_saldo_apertura_ciclo_admin",
+    args: {
+      p_fecha_inicio: get("fecha_inicio"),
+      p_fecha_vencimiento: get("fecha_vencimiento"),
+      p_saldo_inicial: amount(),
       p_motivo: note("motivo"),
     },
   };

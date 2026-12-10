@@ -169,6 +169,42 @@ export default function PreparationClient({ data }: { data: PreparationData }) {
       </>}
     </section>
     <section className={panel}>
+      <h2 className="text-xl font-bold">Saldo inicial confirmado</h2>
+      <p className="text-sm">
+        Registro auditado del dinero disponible al comenzar un ciclo.
+        No modifica pagos ni declaraciones anteriores.
+      </p>
+      {data.openingBalances.map(a => (
+        <p key={a.id} className="text-sm">
+          {dateLabel(a.fecha_inicio)} → {dateLabel(a.fecha_vencimiento)}
+          {" · "}Saldo inicial: {formatMoney(a.saldo_inicial)}
+          {" · "}{a.motivo}
+        </p>
+      ))}
+      {!data.openingBalances.some(a =>
+        a.fecha_inicio === "2026-12-02" &&
+        a.fecha_vencimiento === "2026-12-28"
+      ) && (
+        <MutationForm id="opening-balance-form" label="Registrar saldo inicial de diciembre">
+          <Hidden name="tipo" value="saldo_apertura" />
+          <Hidden name="fecha_inicio" value="2026-12-02" />
+          <Hidden name="fecha_vencimiento" value="2026-12-28" />
+          <Hidden name="importe" value="0" />
+          <label className="field-label" htmlFor="opening-reason">Motivo</label>
+          <textarea
+            id="opening-reason"
+            name="motivo"
+            className={input}
+            required
+            minLength={10}
+            maxLength={2000}
+            defaultValue="Saldo inicial confirmado en cero: el excedente del ciclo anterior fue distribuido completamente. La diferencia histórica de Visa Facu permanece pendiente de conciliación."
+          />
+        </MutationForm>
+      )}
+    </section>
+
+    <section className={panel}>
       <h2 className="text-xl font-bold">Incorporaciones tardías de períodos</h2>
       <p className="text-sm">
         Registro histórico de períodos incorporados después del vencimiento
