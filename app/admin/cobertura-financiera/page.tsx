@@ -85,6 +85,25 @@ export default async function CoberturaFinancieraPage() {
     );
   }
 
+  const { data: ajustes, error: errorAjustes } = await supabase.rpc(
+    "obtener_cobertura_financiera_preparacion_admin"
+  );
+
+  type CicloAjustado = {
+    fecha_inicio: string;
+    fecha_vencimiento: string;
+    saldo_inicial: number | string;
+    resultado_antes_distribucion: number | string;
+    distribucion_imputada: number | string;
+    saldo_final: number | string;
+    diferencia_pendiente: number | string | null;
+    estado_cierre: string;
+  };
+
+  const ciclosAjustados = !errorAjustes && Array.isArray(ajustes)
+    ? (ajustes as CicloAjustado[])
+    : [];
+
   const ciclos = (data ?? []) as CicloCobertura[];
 
   const actual =
@@ -239,6 +258,59 @@ export default async function CoberturaFinancieraPage() {
             {money.format(asNumber(actual.superavit))}
           </p>
         </article>
+      </section>
+
+      <section className="rounded-xl border border-[var(--hugella-border)] bg-white p-5 sm:p-6">
+        <h2 className="text-xl font-bold">Cobertura ajustada por cierres financieros</h2>
+        <p className="mt-2 text-sm">
+          Vista provisional con honorarios imputados a sus ciclos de origen.
+          No reemplaza el cálculo original ni constituye un cierre definitivo.
+        </p>
+
+        {errorAjustes ? (
+          <p className="mt-4 text-red-700">
+            No se pudo cargar el cálculo ajustado. El cálculo original permanece disponible.
+          </p>
+        ) : (
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[850px] text-left text-sm">
+              <thead>
+                <tr className="border-b">
+                  <th className="py-3">Ciclo</th>
+                  <th className="py-3 text-right">Antes de distribuir</th>
+                  <th className="py-3 text-right">Distribución imputada</th>
+                  <th className="py-3 text-right">Saldo ajustado</th>
+                  <th className="py-3 text-right">Diferencia pendiente</th>
+                  <th className="py-3">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ciclosAjustados.map((c) => (
+                  <tr key={`${c.fecha_inicio}-${c.fecha_vencimiento}`} className="border-b">
+                    <td className="py-3">
+                      {formatDateAR(c.fecha_inicio)} → {formatDateAR(c.fecha_vencimiento)}
+                    </td>
+                    <td className="py-3 text-right">
+                      {money.format(asNumber(c.resultado_antes_distribucion))}
+                    </td>
+                    <td className="py-3 text-right">
+                      {money.format(asNumber(c.distribucion_imputada))}
+                    </td>
+                    <td className="py-3 text-right">
+                      {money.format(asNumber(c.saldo_final))}
+                    </td>
+                    <td className="py-3 text-right">
+                      {c.diferencia_pendiente === null
+                        ? "Sin declaración"
+                        : money.format(asNumber(c.diferencia_pendiente))}
+                    </td>
+                    <td className="py-3">{c.estado_cierre}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </section>
 
       <section className="rounded-xl border border-[var(--hugella-border)] bg-white p-5 sm:p-6">
