@@ -146,6 +146,66 @@ export default function PreparationClient({ data }: { data: PreparationData }) {
       </>}
     </section>
     <section className={panel}>
+      <h2 className="text-xl font-bold">Incorporaciones tardías de períodos</h2>
+      <p className="text-sm">
+        Registro histórico de períodos incorporados después del vencimiento
+        de un ciclo. Esta operación no modifica pagos, declaraciones ni saldos.
+      </p>
+
+      {data.lateIncorporations.length > 0 ? (
+        <ul className="space-y-3">
+          {data.lateIncorporations.map(i => (
+            <li key={i.id} className="border-b pb-3 text-sm">
+              <p className="font-semibold">
+                {i.tarjeta} · {dateLabel(i.fecha_inicio)} a {dateLabel(i.fecha_vencimiento)}
+              </p>
+              <p>Obligaciones documentadas: {formatMoney(i.importe_obligaciones)}</p>
+              <p>Período creado: {i.fecha_creacion_periodo}</p>
+              <p>Registro de auditoría: {i.fecha_registro}</p>
+              <p>Motivo: {i.motivo}</p>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-sm">Todavía no hay incorporaciones tardías registradas.</p>
+      )}
+
+      {!data.lateIncorporations.some(i =>
+        i.tarjeta === "Visa Facu" &&
+        i.fecha_inicio === "2026-11-03" &&
+        i.fecha_vencimiento === "2026-12-01"
+      ) && (
+        <div className="border-t pt-4">
+          <h3 className="font-semibold">Caso histórico: Visa Facu · noviembre 2026</h3>
+          <p className="text-sm">
+            Período con vencimiento 01/12/2026, creado el 08/12/2026.
+            Importe identificado: $ 615.504,71. No representa dinero disponible.
+          </p>
+          <MutationForm
+            id="late-incorporation-form"
+            label="Registrar incorporación tardía de Visa Facu"
+          >
+            <Hidden name="tipo" value="incorporacion_tardia" />
+            <Hidden name="ciclo_id" value="b7c98ee8-1004-42fb-9344-96457892dfc2" />
+            <Hidden name="periodo_id" value="3dd5ba14-0d1d-4cc7-a612-fd108e805e2d" />
+            <label className="field-label" htmlFor="late-incorporation-reason">
+              Motivo documentado
+            </label>
+            <textarea
+              id="late-incorporation-reason"
+              name="motivo"
+              className={input}
+              required
+              minLength={10}
+              maxLength={2000}
+              defaultValue="El período Visa Facu con vencimiento 01/12/2026 fue creado el 08/12/2026, después de la distribución del excedente declarado para el ciclo 03/11/2026 al 01/12/2026. Se documenta su incorporación posterior, sin modificar la declaración original, los pagos ni los saldos."
+            />
+          </MutationForm>
+        </div>
+      )}
+    </section>
+
+    <section className={panel}>
       <h2 className="text-xl font-bold">Historial auditado</h2>
       {!data.history.length ? <p>Todavía no hay declaraciones ni imputaciones.</p> : <ul className="space-y-4">{data.history.map((h,i)=><li key={`${h.key}:${i}`} className="border-b pb-3 text-sm">
         <p className="font-semibold">{h.tipo} · {h.entidad}</p><p>Anterior: {h.anterior}</p><p>Nuevo: {h.nuevo}</p>

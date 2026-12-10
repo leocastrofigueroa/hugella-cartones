@@ -1,4 +1,15 @@
 export type Cycle = { fecha_inicio: string; fecha_vencimiento: string };
+
+export type LateIncorporation = {
+  id: string;
+  fecha_inicio: string;
+  fecha_vencimiento: string;
+  tarjeta: string;
+  fecha_creacion_periodo: string;
+  importe_obligaciones: string;
+  motivo: string;
+  fecha_registro: string;
+};
 export type Coverage = Cycle & {
   resultado_antes_distribucion: string; excedente_declarado: string | null;
   diferencia_pendiente: string | null; distribucion_imputada: string; saldo_final: string;
@@ -9,7 +20,7 @@ export type Assignment = { honorario_retiro_id: string; ciclo_id: string | null;
 export type Honorario = { id: string; fecha: string; persona: string; importe: string; estado: "VALIDO" | "ANULADO" };
 export type History = { key: string; tipo: string; entidad: string; anterior: string; nuevo: string; actor: string; fecha: string; motivo: string };
 export type Audit = { declarations: Declaration[]; assignments: Assignment[]; history: History[] };
-export type PreparationData = Audit & { cycles: Cycle[]; coverage: Coverage[] | null; coverageError: string | null; honorarios: Honorario[] };
+export type PreparationData = Audit & { cycles: Cycle[]; coverage: Coverage[] | null; coverageError: string | null; honorarios: Honorario[]; lateIncorporations: LateIncorporation[] };
 export type ActionResult = { ok: true } | { ok: false; message: string; uncertain?: boolean; reload?: boolean };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function text(value: unknown): string {
@@ -106,5 +117,13 @@ export function buildCommand(form: FormData): { name: string; args: Record<strin
   if (kind === "imputacion") return { name: "rectificar_imputacion_ciclo_admin", args: {
     p_operacion_id: key("operacion_id"), p_honorario_retiro_id: key("honorario_id"), p_version_anterior: version(get("version")),
     p_ciclo_nuevo_id: get("destino") === "fecha_real" ? null : key("destino"), p_motivo: note("motivo") } };
+  if (kind === "incorporacion_tardia") return {
+    name: "registrar_incorporacion_tardia_periodo_cierre_admin",
+    args: {
+      p_ciclo_id: key("ciclo_id"),
+      p_periodo_id: key("periodo_id"),
+      p_motivo: note("motivo"),
+    },
+  };
   throw new Error("Operación de preparación no admitida.");
 }

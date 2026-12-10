@@ -27,13 +27,15 @@ async function authorize() {
 }
 export async function loadPreparation(): Promise<PreparationData> {
   const { client, audit } = await authorize();
-  const [base, coverage, honorarios] = await Promise.all([
+  const [base, coverage, honorarios, incorporaciones] = await Promise.all([
     client.rpc("obtener_cobertura_financiera_admin"),
     client.rpc("obtener_cobertura_financiera_preparacion_admin"),
     client.rpc("listar_honorarios_retiros_admin"),
+    client.rpc("listar_incorporaciones_tardias_cierre_admin"),
   ]);
   if (base.error) failure(base.error);
   if (honorarios.error) failure(honorarios.error);
+  if (incorporaciones.error) failure(incorporaciones.error);
   // El drift bloquea el cálculo, pero conservamos las acciones auditadas de
   // retiro/rectificación necesarias para recuperarse. Nunca mostramos cero.
   const drift = coverage.error?.code === "P0001" && coverage.error.message.includes("límites");
@@ -41,6 +43,16 @@ export async function loadPreparation(): Promise<PreparationData> {
   return { ...audit, cycles: list(base.data).map(normalizeCycle),
     coverage: drift ? null : normalizeCoverage(coverage.data),
     coverageError: drift ? "Los límites de un ciclo cambiaron. El cálculo está bloqueado; retirá o rectificá las imputaciones y declaraciones afectadas conservando su historial." : null,
+    lateIncorporations: list(incorporaciones.data).map(r => ({
+      id: text(r.id),
+      fecha_inicio: text(r.fecha_inicio),
+      fecha_vencimiento: text(r.fecha_vencimiento),
+      tarjeta: text(r.tarjeta),
+      fecha_creacion_periodo: text(r.fecha_creacion_periodo),
+      importe_obligaciones: decimal(r.importe_obligaciones),
+      motivo: text(r.motivo),
+      fecha_registro: text(r.fecha_registro),
+    })),
     honorarios: list(honorarios.data).map(r => {
       const state = text(r.estado);
       if (state !== "VALIDO" && state !== "ANULADO") throw new Error("Estado de honorario incompatible.");
@@ -63,6 +75,22 @@ export async function mutatePreparation(form: FormData): Promise<ActionResult> {
     mutationStarted = true;
     const result = await client.rpc(command.name, command.args);
     if (result.error) {
+      if (command.name === "registrar_incorporacion_tardia_periodo_cierre_admin") {
+        if (result.error.code === "23505") {
+          return {
+            ok: false,
+            message: "Esta incorporación ya está registrada. Recargá la pantalla para consultar el historial.",
+            reload: true,
+          };
+        }
+        if (!["42501", "PGRST202", "42883", "42P01", "42703", "P0001", "22023", "23514", "23503", "40001"].includes(result.error.code ?? "")) {
+          return {
+            ok: false,
+            message: "No se pudo confirmar el registro. Recargá la pantalla y verificá el historial antes de intentar nuevamente.",
+            reload: true,
+          };
+        }
+      }
       if (["42501", "PGRST202", "42883", "42P01", "42703"].includes(result.error.code ?? "")) failure(result.error);
       if (["P0001", "22023", "23505", "23514", "23503", "40001"].includes(result.error.code ?? ""))
         return { ok: false, message: result.error.message.slice(0, 350), reload: result.error.code === "40001" };
@@ -71,11 +99,17 @@ export async function mutatePreparation(form: FormData): Promise<ActionResult> {
       return { ok: false, message: "No se pudo verificar el resultado. Reintentá la misma operación o recargá para revisar el historial.", uncertain: true };
     }
     const valid = command.name === "imputar_honorario_ciclo_admin" ? result.data === null
-      : command.name === "preparar_cierre_financiero_admin" ? typeof result.data === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.data)
+      : (command.name === "preparar_cierre_financiero_admin" || command.name === "registrar_incorporacion_tardia_periodo_cierre_admin") ? typeof result.data === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(result.data)
       : String(result.data) === (BigInt(command.args.p_version_anterior ?? "-1") + BigInt(1)).toString();
-    if (!valid) return { ok: false, message: "Respuesta inesperada. Revisá el historial o reintentá la misma operación.", uncertain: true };
+    if (!valid) {
+      if (command.name === "registrar_incorporacion_tardia_periodo_cierre_admin")
+        return { ok: false, message: "No se pudo confirmar el registro. Recargá y verificá el historial antes de intentar nuevamente.", reload: true };
+      return { ok: false, message: "Respuesta inesperada. Revisá el historial o reintentá la misma operación.", uncertain: true };
+    }
     return { ok: true };
   } catch (error) {
+    if (mutationStarted && form.get("tipo") === "incorporacion_tardia")
+      return { ok: false, message: "La operación pudo haberse registrado. Recargá y comprobá el historial antes de intentar nuevamente.", reload: true };
     if (error instanceof PreparationError) return { ok: false, message: error.message };
     if (!mutationStarted && error instanceof Error && !/fetch|network|timeout/i.test(error.message)) return { ok: false, message: error.message.slice(0, 250) };
     return { ok: false, message: "No se pudo verificar el resultado. Conservá la operación para reintentar.", uncertain: true };
