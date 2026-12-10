@@ -67,7 +67,7 @@ export default function PreparationClient({ data }: { data: PreparationData }) {
   };
   return <>
     <section className="space-y-2">
-      <p className="section-kicker">Finanzas · Entorno local</p>
+      <p className="section-kicker">Finanzas · HUGELLA</p>
       <h1 className="text-3xl font-bold">Cierre de ciclo — Preparación</h1>
       <p>Declaraciones e imputaciones auditadas. Los saldos son provisionales y no constituyen un cierre definitivo.</p>
     </section>
