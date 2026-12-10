@@ -93,6 +93,29 @@ export default function PreparationClient({ data }: { data: PreparationData }) {
           ].map(([label,value])=><div key={label}><dt className="text-sm">{label}</dt><dd className="mt-1 text-xl font-semibold">{value === null && label?.startsWith("Diferencia") ? "Sin declaración" : formatMoney(value)}</dd></div>)}
         </dl>
         <p className="text-sm">El saldo trasladable es el resultado calculado menos la distribución. Una diferencia pendiente no se elimina ajustando importes; un saldo negativo se conserva.</p>
+        {selected && data.lateIncorporations.filter(i =>
+          i.fecha_inicio === selected.fecha_inicio &&
+          i.fecha_vencimiento === selected.fecha_vencimiento
+        ).map(i => (
+          <div key={i.id} className="rounded-lg border border-amber-200 bg-amber-50 p-4 space-y-2">
+            <h3 className="font-semibold text-amber-950">Incorporación posterior documentada</h3>
+            <p className="text-sm">
+              {i.tarjeta}: {formatMoney(i.importe_obligaciones)} en obligaciones
+              del período, incorporado después del vencimiento de este ciclo.
+            </p>
+            <p className="text-sm">
+              El excedente declarado fue {formatMoney(current.excedente_declarado)}
+              y el resultado calculado actualmente es {formatMoney(current.resultado_antes_distribucion)}.
+            </p>
+            <p className="text-sm">
+              Diferencia pendiente: {current.diferencia_pendiente === null
+                ? "Sin declaración"
+                : formatMoney(current.diferencia_pendiente)}.
+              Este registro ayuda a explicar el cambio histórico, pero no
+              constituye dinero disponible ni resuelve por sí solo la conciliación.
+            </p>
+          </div>
+        ))}
       </> : <p>No hay cálculo disponible para estos límites. No se reemplaza por cero.</p>}
     </section>}
     {selected && <section className={panel}>
