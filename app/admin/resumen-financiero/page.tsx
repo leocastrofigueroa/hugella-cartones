@@ -70,13 +70,15 @@ export default async function ResumenFinancieroPage() {
     { data: panelData, error: panelError },
     { data: projectionData, error: projectionError },
     { data: coverageData, error: coverageError },
+    { data: adjustedData, error: adjustedError },
   ] = await Promise.all([
     supabase.rpc("obtener_panel_financiero_admin"),
     supabase.rpc("obtener_proyeccion_mensual_financiera_admin"),
     supabase.rpc("obtener_cobertura_financiera_admin"),
+    supabase.rpc("obtener_cobertura_financiera_preparacion_admin"),
   ]);
 
-  if (panelError || projectionError || coverageError) {
+  if (panelError || projectionError || coverageError || adjustedError) {
     return (
       <section className="rounded-xl border border-red-200 bg-red-50 p-6 text-red-900">
         <h1 className="text-2xl font-bold">Resumen financiero</h1>
@@ -86,7 +88,8 @@ export default async function ResumenFinancieroPage() {
         <p className="mt-2 text-sm">
           {panelError?.message ??
             projectionError?.message ??
-            coverageError?.message}
+            coverageError?.message ??
+            adjustedError?.message}
         </p>
       </section>
     );
@@ -101,10 +104,50 @@ export default async function ResumenFinancieroPage() {
   const meses = (projectionData ?? []) as MonthlyProjection[];
   const ciclosCobertura = (coverageData ?? []) as CoverageCycle[];
 
-  const cicloActual =
+  const cicloOriginal =
     ciclosCobertura.find((ciclo) => ciclo.es_ciclo_actual) ??
     ciclosCobertura[ciclosCobertura.length - 1] ??
     null;
+
+  type CicloAjustado = {
+    fecha_inicio: string;
+    fecha_vencimiento: string;
+    saldo_inicial: unknown;
+    cobrado_ciclo: unknown;
+    honorarios_imputados: unknown;
+    tarjetas_objetivo: unknown;
+    saldo_final: unknown;
+  };
+
+  const ajuste = ((adjustedData ?? []) as CicloAjustado[]).find(
+    (c) =>
+      c.fecha_inicio === cicloOriginal?.fecha_inicio &&
+      c.fecha_vencimiento === cicloOriginal?.fecha_vencimiento
+  );
+
+  const cicloActual: CoverageCycle | null =
+    cicloOriginal && ajuste
+      ? (() => {
+          const objetivo = asNumber(ajuste.tarjetas_objetivo);
+          const saldo = asNumber(ajuste.saldo_final);
+          const disponible = objetivo + saldo;
+          return {
+            ...cicloOriginal,
+            saldo_inicial: ajuste.saldo_inicial,
+            cobrado_ciclo: ajuste.cobrado_ciclo,
+            tarjetas_objetivo: ajuste.tarjetas_objetivo,
+            honorarios_retiros: ajuste.honorarios_imputados,
+            disponible_para_tarjetas: disponible,
+            faltante: Math.max(0, -saldo),
+            superavit: Math.max(0, saldo),
+            porcentaje_cobertura:
+              objetivo <= 0
+                ? 100
+                : Math.max(0, Math.min(100, disponible / objetivo * 100)),
+            estado: saldo < 0 ? "FALTA" : saldo > 0 ? "SUPERAVIT" : "ALCANZADO",
+          };
+        })()
+      : null;
 
   const creditos = (panel.creditos ?? []).filter(
     (credito) => credito.codigo !== "CR-0048" && !credito.devuelto
@@ -212,11 +255,18 @@ export default async function ResumenFinancieroPage() {
         </p>
       </section>
 
+      {cicloOriginal && !cicloActual && (
+        <p role="alert" className="rounded-xl border border-red-200 p-4 text-red-700">
+          La cobertura ajustada del ciclo actual no está disponible.
+          No se muestran importes originales como si fueran actuales.
+        </p>
+      )}
+
       {cicloActual && (
         <section className="rounded-xl border border-[var(--hugella-border)] bg-white p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="section-kicker">Cobertura del ciclo actual</p>
+              <p className="section-kicker">Cobertura del ciclo actual · provisional</p>
 
               <h2 className="mt-1 text-xl font-bold">
                 {formatDateAR(cicloActual.fecha_inicio)} →{" "}
@@ -244,7 +294,7 @@ export default async function ResumenFinancieroPage() {
 
             <div>
               <p className="text-sm text-[var(--hugella-navy-secondary)]">
-                Disponible para tarjetas
+                Cobertura estimada para tarjetas
               </p>
               <p className="mt-1 text-xl font-bold">
                 {money.format(
@@ -255,7 +305,7 @@ export default async function ResumenFinancieroPage() {
 
             <div>
               <p className="text-sm text-[var(--hugella-navy-secondary)]">
-                Honorarios y retiros
+                Honorarios imputados al ciclo
               </p>
               <p className="mt-1 text-xl font-bold">
                 {money.format(asNumber(cicloActual.honorarios_retiros))}
