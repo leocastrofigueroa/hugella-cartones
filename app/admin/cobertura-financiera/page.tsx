@@ -150,6 +150,48 @@ export default async function CoberturaFinancieraPage() {
         </p>
       </section>
 
+      <section className="rounded-xl border border-amber-300 bg-amber-50 p-6 space-y-4">
+        <h2 className="text-xl font-bold">Resumen financiero ajustado · provisional</h2>
+        <p className="text-sm">
+          Los honorarios se imputan a sus ciclos de origen.
+          Los saldos todavía no representan caja conciliada.
+        </p>
+        {(() => {
+          const c = ciclosAjustados.find(x =>
+            x.fecha_inicio === actual.fecha_inicio &&
+            x.fecha_vencimiento === actual.fecha_vencimiento
+          );
+          if (!c) return <p className="font-semibold text-red-700">
+            Cálculo ajustado no disponible. No se informa saldo.
+          </p>;
+          return <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              ["Saldo inicial provisional", c.saldo_inicial],
+              ["Cobrado en el ciclo", actual.cobrado_ciclo],
+              ["Objetivo tarjetas", actual.tarjetas_objetivo],
+              ["Distribución imputada al ciclo", c.distribucion_imputada],
+              ["Resultado antes de distribuir", c.resultado_antes_distribucion],
+              ["Saldo final provisional", c.saldo_final],
+            ].map(([label, value]) =>
+              <div key={String(label)} className="rounded-lg bg-white p-4">
+                <p className="text-sm">{label}</p>
+                <p className="mt-1 text-xl font-bold">
+                  {money.format(asNumber(value))}
+                </p>
+              </div>
+            )}
+          </div>;
+        })()}
+        <p className="text-sm font-semibold">
+          No utilizar estos saldos para distribuir dinero hasta conciliar la caja.
+        </p>
+      </section>
+
+      <details className="rounded-xl border p-4">
+        <summary className="cursor-pointer font-semibold">
+          Ver cálculo original · referencia histórica
+        </summary>
+        <div className="mt-4 space-y-4">
       <section className={`rounded-xl border p-6 ${estadoActual}`}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -259,6 +301,9 @@ export default async function CoberturaFinancieraPage() {
           </p>
         </article>
       </section>
+
+        </div>
+      </details>
 
       <section className="rounded-xl border border-[var(--hugella-border)] bg-white p-5 sm:p-6">
         <h2 className="text-xl font-bold">Cobertura ajustada por cierres financieros</h2>
