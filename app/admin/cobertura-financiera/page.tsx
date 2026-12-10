@@ -145,7 +145,7 @@ export default async function CoberturaFinancieraPage() {
         </h1>
 
         <p className="mt-2 text-sm text-[var(--hugella-navy-secondary)]">
-          Seguimiento de la recaudación disponible para cubrir vencimientos de
+          Cálculo original de recaudación disponible para cubrir vencimientos de
           tarjetas y honorarios o retiros realizados.
         </p>
       </section>
@@ -154,7 +154,7 @@ export default async function CoberturaFinancieraPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wide">
-              Ciclo actual
+              Ciclo actual · cálculo original
             </p>
 
             <h2 className="mt-1 text-2xl font-bold">
@@ -263,7 +263,7 @@ export default async function CoberturaFinancieraPage() {
       <section className="rounded-xl border border-[var(--hugella-border)] bg-white p-5 sm:p-6">
         <h2 className="text-xl font-bold">Cobertura ajustada por cierres financieros</h2>
         <p className="mt-2 text-sm">
-          Vista provisional con honorarios imputados a sus ciclos de origen.
+          Cálculo provisional con honorarios imputados a sus ciclos de origen.
           No reemplaza el cálculo original ni constituye un cierre definitivo.
         </p>
 
@@ -273,38 +273,38 @@ export default async function CoberturaFinancieraPage() {
           </p>
         ) : (
           <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left text-sm">
+            <table className="w-full min-w-[1100px] text-left text-sm">
               <thead>
                 <tr className="border-b">
-                  <th className="py-3">Ciclo</th>
-                  <th className="py-3 text-right">Antes de distribuir</th>
-                  <th className="py-3 text-right">Distribución imputada</th>
-                  <th className="py-3 text-right">Saldo ajustado</th>
-                  <th className="py-3 text-right">Diferencia pendiente</th>
-                  <th className="py-3">Estado</th>
+                  <th className="px-4 py-3">Ciclo</th>
+                  <th className="px-4 py-3 text-right">Antes de distribuir</th>
+                  <th className="px-4 py-3 text-right">Distribución imputada</th>
+                  <th className="px-4 py-3 text-right">Saldo ajustado</th>
+                  <th className="px-4 py-3 text-right">Diferencia pendiente</th>
+                  <th className="px-4 py-3">Estado</th>
                 </tr>
               </thead>
               <tbody>
                 {ciclosAjustados.map((c) => (
                   <tr key={`${c.fecha_inicio}-${c.fecha_vencimiento}`} className="border-b">
-                    <td className="py-3">
+                    <td className="px-4 py-3">
                       {formatDateAR(c.fecha_inicio)} → {formatDateAR(c.fecha_vencimiento)}
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="px-4 py-3 text-right">
                       {money.format(asNumber(c.resultado_antes_distribucion))}
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="px-4 py-3 text-right">
                       {money.format(asNumber(c.distribucion_imputada))}
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="px-4 py-3 text-right">
                       {money.format(asNumber(c.saldo_final))}
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="px-4 py-3 text-right">
                       {c.diferencia_pendiente === null
                         ? "Sin declaración"
                         : money.format(asNumber(c.diferencia_pendiente))}
                     </td>
-                    <td className="py-3">{c.estado_cierre}</td>
+                    <td className="px-4 py-3">{c.estado_cierre}</td>
                   </tr>
                 ))}
               </tbody>
