@@ -547,6 +547,17 @@ export default function AdminDashboard({ email }: { email: string }) {
                   >
                     Cobertura financiera
                   </Link>
+
+                  <Link
+                    href="/admin/cobertura-financiera/preparacion"
+                    aria-disabled={disabled}
+                    onClick={(event) => {
+                      if (disabled) event.preventDefault();
+                    }}
+                    className={`inline-flex min-h-12 items-center rounded-lg border px-5 py-3 font-semibold ${focusStyle}`}
+                  >
+                    Cierres financieros
+                  </Link>
                 </div>
               </div>
 
